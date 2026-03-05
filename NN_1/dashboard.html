@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neural Network Live Dashboard</title>
+    <style>
+        :root {
+            --bg-color: #0d1117;
+            --panel-bg: rgba(22, 27, 34, 0.7);
+            --border-color: rgba(255, 255, 255, 0.1);
+            --text-main: #c9d1d9;
+            --text-muted: #8b949e;
+            --accent-primary: #58a6ff;
+            --accent-secondary: #ff7b72;
+            --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: var(--font-family);
+            background-image:
+                radial-gradient(circle at 15% 50%, rgba(88, 166, 255, 0.05), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(255, 123, 114, 0.05), transparent 25%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            flex-grow: 1;
+        }
+
+        header {
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(90deg, var(--accent-primary), #a371f7);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        p.subtitle {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 2rem;
+            align-items: start;
+        }
+
+        .panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        .panel h2 {
+            font-size: 1.25rem;
+            margin-top: 0;
+            margin-bottom: 1.5rem;
+            color: var(--text-main);
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.75rem;
+        }
+
+        .control-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .control-group label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+            color: var(--text-main);
+            font-size: 0.9rem;
+        }
+
+        .control-group input[type="range"] {
+            width: 100%;
+            accent-color: var(--accent-primary);
+        }
+
+        .val-display {
+            color: var(--accent-primary);
+            font-weight: bold;
+        }
+
+        button {
+            width: 100%;
+            padding: 0.75rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-bottom: 1rem;
+        }
+
+        .btn-primary {
+            background: var(--accent-primary);
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            background: #408ced;
+            box-shadow: 0 0 15px rgba(88, 166, 255, 0.4);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .visualization-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        canvas {
+            background-color: #000;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+            max-width: 100%;
+        }
+
+        .metrics {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            margin-top: 1.5rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .metric {
+            text-align: center;
+        }
+
+        .metric-title {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 0.5rem;
+        }
+
+        .metric-value {
+            font-size: 1.75rem;
+            font-weight: bold;
+            color: var(--text-main);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .info-panel {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            text-align: center;
+        }
+
+        .info-card {
+            background: rgba(22, 27, 34, 0.4);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1rem;
+        }
+
+        .info-card h3 {
+            margin: 0;
+            font-size: 1rem;
+            color: var(--accent-primary);
+        }
+
+        .info-card p {
+            margin: 0.5rem 0 0 0;
+            font-size: 0.9rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .info-panel {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Neural Network Playground</h1>
+            <p class="subtitle">Live training visualization for the XOR problem</p>
+        </header>
+
+        <div class="dashboard-grid">
+            <aside class="panel controls">
+                <h2>Network Controls</h2>
+
+                <div class="control-group">
+                    <label>
+                        Learning Rate
+                        <span id="lr-val" class="val-display">0.1</span>
+                    </label>
+                    <input type="range" id="learningRate" min="0.01" max="1" step="0.01" value="0.1">
+                </div>
+
+                <div class="control-group">
+                    <label>
+                        Hidden Neurons
+                        <span id="hn-val" class="val-display">4</span>
+                    </label>
+                    <input type="range" id="hiddenNeurons" min="2" max="16" step="1" value="4">
+                </div>
+
+                <div class="control-group">
+                    <label>
+                        Training Speed (Epochs/frame)
+                        <span id="ts-val" class="val-display">50</span>
+                    </label>
+                    <input type="range" id="trainingSpeed" min="1" max="500" step="1" value="50">
+                </div>
+
+                <button id="trainBtn" class="btn-primary">Start Training</button>
+                <button id="resetBtn" class="btn-secondary">Reset Model</button>
+
+                <div class="metrics">
+                    <div class="metric">
+                        <div class="metric-title">Epoch</div>
+                        <div class="metric-value" id="epochCount">0</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-title">Loss</div>
+                        <div class="metric-value" id="lossValue">--</div>
+                    </div>
+                </div>
+            </aside>
+
+            <main class="panel visualization-area">
+                <h2>Decision Boundary Visualization</h2>
+                <canvas id="nnCanvas" width="400" height="400"></canvas>
+                <p style="text-align:center; color: var(--text-muted); font-size: 0.9rem; margin-top: 1rem;">
+                    The canvas shows the network's prediction across a 2D space. <br>
+                    <span style="color:var(--accent-secondary)">Red</span> = Closer to 0 | <span
+                        style="color:var(--accent-primary)">Blue</span> = Closer to 1 <br>
+                    The small circles are the true target points (XOR).
+                </p>
+            </main>
+
+            <div class="panel info-panel" id="predictionsPanel">
+                <!-- Populated via JS -->
+                <div class="info-card">
+                    <h3>[0, 0]</h3>
+                    <p>Predicting...</p>
+                </div>
+                <div class="info-card">
+                    <h3>[0, 1]</h3>
+                    <p>Predicting...</p>
+                </div>
+                <div class="info-card">
+                    <h3>[1, 0]</h3>
+                    <p>Predicting...</p>
+                </div>
+                <div class="info-card">
+                    <h3>[1, 1]</h3>
+                    <p>Predicting...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. Math Utilities
+        // ==========================================
+        function sigmoid(x) {
+            return 1 / (1 + Math.exp(-x));
+        }
+
+        function dsigmoid(y) {
+            // Derivative of sigmoid (assuming y is already sigmoid(x))
+            return y * (1 - y);
+        }
+
+        // ==========================================
+        // 2. Neural Network Class (JS Implementation)
+        // ==========================================
+        class SimpleNN {
+            constructor(inputs, hidden, outputs) {
+                this.inputNodes = inputs;
+                this.hiddenNodes = hidden;
+                this.outputNodes = outputs;
+
+                // Weights
+                this.weights_ih = this._randomMatrix(this.hiddenNodes, this.inputNodes);
+                this.weights_ho = this._randomMatrix(this.outputNodes, this.hiddenNodes);
+
+                // Biases
+                this.bias_h = this._randomMatrix(this.hiddenNodes, 1);
+                this.bias_o = this._randomMatrix(this.outputNodes, 1);
+
+                this.learningRate = 0.1;
+            }
+
+            _randomMatrix(rows, cols) {
+                let m = [];
+                for (let i = 0; i < rows; i++) {
+                    let row = [];
+                    for (let j = 0; j < cols; j++) {
+                        row.push(Math.random() * 2 - 1); // Between -1 and 1
+                    }
+                    m.push(row);
+                }
+                return m;
+            }
+
+            // Matrix math helpers for simple arrays
+            _dot(m, arr) {
+                let result = [];
+                for (let i = 0; i < m.length; i++) {
+                    let sum = 0;
+                    for (let j = 0; j < arr.length; j++) {
+                        sum += m[i][j] * arr[j];
+                    }
+                    result.push(sum);
+                }
+                return result;
+            }
+
+            _add(arr1, arr2) {
+                return arr1.map((val, i) => val + (Array.isArray(arr2) ? arr2[i] : arr2));
+            }
+
+            _sub(arr1, arr2) {
+                return arr1.map((val, i) => val - (Array.isArray(arr2) ? arr2[i] : arr2));
+            }
+
+            _map(arr, fn) {
+                return arr.map(val => fn(val));
+            }
+
+            predict(inputArray) {
+                // Forward pass
+                // 1. Input to Hidden
+                let hidden_inputs = this._dot(this.weights_ih, inputArray);
+                // Add bias
+                for (let i = 0; i < this.hiddenNodes; i++) hidden_inputs[i] += this.bias_h[i][0];
+                // Activation
+                let hidden = this._map(hidden_inputs, sigmoid);
+
+                // 2. Hidden to Output
+                let output_inputs = this._dot(this.weights_ho, hidden);
+                // Add bias
+                for (let i = 0; i < this.outputNodes; i++) output_inputs[i] += this.bias_o[i][0];
+                // Activation
+                let output = this._map(output_inputs, sigmoid);
+
+                return output;
+            }
+
+            trainSingle(inputArray, targetArray) {
+                // Forward pass
+                let hidden_inputs = this._dot(this.weights_ih, inputArray);
+                for (let i = 0; i < this.hiddenNodes; i++) hidden_inputs[i] += this.bias_h[i][0];
+                let hidden = this._map(hidden_inputs, sigmoid);
+
+                let output_inputs = this._dot(this.weights_ho, hidden);
+                for (let i = 0; i < this.outputNodes; i++) output_inputs[i] += this.bias_o[i][0];
+                let output = this._map(output_inputs, sigmoid);
+
+                // Calculate errors
+                let output_errors = this._sub(targetArray, output);
+
+                // Calculate gradients for Output Layer
+                let gradients = this._map(output, dsigmoid);
+                for (let i = 0; i < this.outputNodes; i++) {
+                    gradients[i] *= output_errors[i] * this.learningRate;
+                }
+
+                // Calculate hidden layer errors (weights_ho transposed * output_errors)
+                let hidden_errors = [];
+                for (let i = 0; i < this.hiddenNodes; i++) {
+                    let sum = 0;
+                    for (let j = 0; j < this.outputNodes; j++) {
+                        sum += this.weights_ho[j][i] * output_errors[j];
+                    }
+                    hidden_errors.push(sum);
+                }
+
+                // Calculate hidden gradients
+                let hidden_gradient = this._map(hidden, dsigmoid);
+                for (let i = 0; i < this.hiddenNodes; i++) {
+                    hidden_gradient[i] *= hidden_errors[i] * this.learningRate;
+                }
+
+                // Update Output weights and biases
+                for (let i = 0; i < this.outputNodes; i++) {
+                    for (let j = 0; j < this.hiddenNodes; j++) {
+                        this.weights_ho[i][j] += gradients[i] * hidden[j];
+                    }
+                    this.bias_o[i][0] += gradients[i];
+                }
+
+                // Update Hidden weights and biases
+                for (let i = 0; i < this.hiddenNodes; i++) {
+                    for (let j = 0; j < this.inputNodes; j++) {
+                        this.weights_ih[i][j] += hidden_gradient[i] * inputArray[j];
+                    }
+                    this.bias_h[i][0] += hidden_gradient[i];
+                }
+
+                // Return squared error for this sample
+                let errSq = 0;
+                for (let i = 0; i < output_errors.length; i++) errSq += output_errors[i] * output_errors[i];
+                return errSq;
+            }
+        }
+
+        // ==========================================
+        // 3. Application State & UI Logic
+        // ==========================================
+        // XOR Data
+        const trainingData = [
+            { inputs: [0, 0], targets: [0] },
+            { inputs: [0, 1], targets: [1] },
+            { inputs: [1, 0], targets: [1] },
+            { inputs: [1, 1], targets: [0] }
+        ];
+
+        let nn;
+        let isTraining = false;
+        let epoch = 0;
+        let animationId;
+
+        // UI Elements
+        const canvas = document.getElementById('nnCanvas');
+        const ctx = canvas.getContext('2d');
+        const btnTrain = document.getElementById('trainBtn');
+        const btnReset = document.getElementById('resetBtn');
+        const elEpoch = document.getElementById('epochCount');
+        const elLoss = document.getElementById('lossValue');
+        const predCards = document.querySelectorAll('.info-card');
+
+        // Controls
+        const sliderLR = document.getElementById('learningRate');
+        const sliderHN = document.getElementById('hiddenNeurons');
+        const sliderTS = document.getElementById('trainingSpeed');
+
+        // Update Slider Value Displays
+        document.querySelectorAll('input[type=range]').forEach(slider => {
+            slider.addEventListener('input', (e) => {
+                document.getElementById(e.target.id === 'learningRate' ? 'lr-val' :
+                    e.target.id === 'hiddenNeurons' ? 'hn-val' : 'ts-val').innerText = e.target.value;
+                // Immediate update for NN properties if it exists
+                if (nn) {
+                    if (e.target.id === 'learningRate') nn.learningRate = parseFloat(e.target.value);
+                }
+            });
+        });
+
+        function initNetwork() {
+            epoch = 0;
+            nn = new SimpleNN(2, parseInt(sliderHN.value), 1);
+            nn.learningRate = parseFloat(sliderLR.value);
+            elEpoch.innerText = epoch;
+            elLoss.innerText = "--";
+            drawVisualization();
+            updatePredictionsPanel();
+        }
+
+        function trainStep() {
+            if (!isTraining) return;
+
+            let epochsPerFrame = parseInt(sliderTS.value);
+            let totalError = 0;
+
+            for (let i = 0; i < epochsPerFrame; i++) {
+                let e = 0;
+                // Shuffle data conceptually by picking randomly
+                for (let j = 0; j < 4; j++) {
+                    let data = trainingData[Math.floor(Math.random() * trainingData.length)];
+                    e += nn.trainSingle(data.inputs, data.targets);
+                }
+                totalError += e / 4;
+                epoch++;
+            }
+
+            // Update UI
+            elEpoch.innerText = epoch;
+            elLoss.innerText = (totalError / epochsPerFrame).toFixed(4);
+
+            drawVisualization();
+            updatePredictionsPanel();
+
+            // Continue loop
+            animationId = requestAnimationFrame(trainStep);
+        }
+
+        function drawVisualization() {
+            const res = 10; // Resolution of the grid blocks
+            const cols = canvas.width / res;
+            const rows = canvas.height / res;
+
+            // Draw decision boundary map
+            for (let i = 0; i < cols; i++) {
+                for (let j = 0; j < rows; j++) {
+                    let x1 = i / cols;
+                    let x2 = j / rows;
+
+                    // We map canvas X to input 1, canvas Y to input 2
+                    // We invert Y so (0,0) is bottom left visually like a graph
+                    let inputs = [x1, 1 - x2];
+                    let y = nn.predict(inputs);
+
+                    // Color mapping: 
+                    // 0 -> Red (255, 123, 114)
+                    // 1 -> Blue (88, 166, 255)
+                    let intensity = y[0];
+                    let r = Math.floor(255 * (1 - intensity) + 88 * intensity);
+                    let g = Math.floor(123 * (1 - intensity) + 166 * intensity);
+                    let b = Math.floor(114 * (1 - intensity) + 255 * intensity);
+
+                    ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+                    ctx.fillRect(i * res, j * res, res, res);
+                }
+            }
+
+            // Draw the target points
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 2;
+            for (let data of trainingData) {
+                // Map [0,1] space back to canvas space
+                let px = data.inputs[0] * canvas.width;
+                let py = canvas.height - (data.inputs[1] * canvas.height); // Invert Y
+
+                // Adjust bounds slightly so points aren't exactly on the edge
+                if (px === 0) px += 10;
+                if (px === canvas.width) px -= 10;
+                if (py === 0) py += 10;
+                if (py === canvas.height) py -= 10;
+
+                ctx.beginPath();
+                ctx.arc(px, py, 6, 0, Math.PI * 2);
+                ctx.fillStyle = data.targets[0] === 1 ? '#58a6ff' : '#ff7b72'; // Blue for 1, Red for 0
+                ctx.fill();
+                ctx.stroke();
+
+                // Draw label
+                ctx.fillStyle = '#fff';
+                ctx.font = '12px sans-serif';
+                ctx.fillText(`Target: ${data.targets[0]}`, px - 20, py - 12);
+            }
+        }
+
+        function updatePredictionsPanel() {
+            trainingData.forEach((data, index) => {
+                let pred = nn.predict(data.inputs)[0];
+                let rawStr = pred.toFixed(4);
+                let classStr = pred >= 0.5 ? 1 : 0;
+                let color = classStr === data.targets[0] ? 'var(--accent-primary)' : 'var(--accent-secondary)';
+
+                predCards[index].innerHTML = `
+                <h3>Input [${data.inputs[0]}, ${data.inputs[1]}]</h3>
+                <p>Output: <strong style="color:${color}">${classStr}</strong></p>
+                <p style="font-size: 0.8rem; color: var(--text-muted)">Prob: ${rawStr}</p>
+            `;
+            });
+        }
+
+        // Event Listeners
+        btnTrain.addEventListener('click', () => {
+            isTraining = !isTraining;
+            if (isTraining) {
+                btnTrain.innerText = "Pause Training";
+                btnTrain.style.background = "#ff7b72";
+                trainStep();
+            } else {
+                btnTrain.innerText = "Start Training";
+                btnTrain.style.background = "var(--accent-primary)";
+                cancelAnimationFrame(animationId);
+            }
+        });
+
+        btnReset.addEventListener('click', () => {
+            if (isTraining) btnTrain.click(); // Pause if running
+            initNetwork();
+        });
+
+        sliderHN.addEventListener('change', () => {
+            if (isTraining) btnTrain.click();
+            initNetwork(); // Reset network struct when hidden neurons change
+        });
+
+        // Boot up
+        initNetwork();
+
+    </script>
+</body>
+
+</html>
